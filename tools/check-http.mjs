@@ -14,6 +14,7 @@ import { createServer, request as httpRequest } from 'node:http'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { serviceNamed } from '../lib/constants.js'
 
 const home = mkdtempSync(join(tmpdir(), 'dshtb-http-'))
 process.env.DSH_HOME = home
@@ -31,8 +32,7 @@ const webServer = { register: (route) => (routes.push(route), () => {}) }
  */
 let connectionService
 
-const ctx = {
-  root: undefined,
+const ctx = new Proxy({
   webServer,
   get: (key) =>
     key === 'webServer' ? webServer : key === 'connection' ? connectionService : undefined,
@@ -43,7 +43,16 @@ const ctx = {
   },
   inject: (names, cb) => cb(ctx),
   logger: { exporter: () => () => {}, error() {}, warn() {}, info() {}, debug() {} },
-}
+}, {
+  get(target, property, receiver) {
+    // Cordis 0.3 treats a missing string property as a service access.
+    if (property === 'root') throw new Error('cannot get property "root" without inject')
+    return Reflect.get(target, property, receiver)
+  },
+})
+
+const legacy = { get: () => undefined, root: { get: () => webServer } }
+assert.equal(serviceNamed(legacy, 'webServer'), webServer, 'Cordis 0.2 can still look up a service at the root')
 
 mod.apply(ctx)
 assert.equal(routes.length, 3, 'api, image, and events SSE routes registered')
