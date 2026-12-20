@@ -8,7 +8,7 @@ const h = React.createElement
 // ===== 01-constants.js =====
 // Client constants, labels, skins, densities, and quick schedule presets.
 
-const BUILD = '1.0.0'
+const BUILD = '1.0.1'
 const ROUTE = '/dsh-todo-board/api'
 const EVENTS_ROUTE = '/dsh-todo-board/events'
 const SIDEBAR_TAB_ID = 'dsh-todo-board'
