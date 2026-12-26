@@ -1,6 +1,6 @@
 {
   "name": "dsh-todo-board",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "跨会话 TODO 板（DSH 0.2.2 适配）：支持浮窗 / 一行停靠条 / 角落圆点隐藏 / DSH 原生右侧栏停靠四形态切换，原生跟随 DSH 浅深主题，快捷键 Alt+Shift+T 呼出；按会话归属与工作目录组织，支持快速输入、Ctrl+V 贴图、快捷定时、一键启动队列与全局暂停、搜索与状态筛选、点击跳转会话、SSE 实时同步、删除撤销、AI 自动续跑与新会话自动交接摘要；AI 写板严格受原生审批门与浏览器会话凭据保护。",
   "private": false,
   "publishConfig": {

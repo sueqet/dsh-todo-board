@@ -31,6 +31,14 @@ jobs:
       - name: Run test suite
         run: npm test
 
+      - name: Verify new-session dispatch on real Cordis
+        run: |
+          for version in 4.1.0 4.2.1; do
+            test_root="$RUNNER_TEMP/dshtb-cordis-$version"
+            npm install --prefix "$test_root" --no-save --ignore-scripts --legacy-peer-deps "@deepseek-ai/cordis@$version"
+            DSHTB_CORDIS="$test_root/node_modules/@deepseek-ai/cordis/lib/index.js" node tools/check-dispatch-cordis.mjs
+          done
+
       - name: Verify npm tarball contents
         run: npm pack --dry-run
 
