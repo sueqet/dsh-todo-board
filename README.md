@@ -4,7 +4,7 @@
 
 **A cross-session TODO queue and review board for DeepSeek Harness: hand the agent one task at a time, let it pick up the next one automatically, and close items only after your own verification.**
 
-[![version](https://img.shields.io/badge/version-1.0.0-2f6bff)](package.json)
+[![version](https://img.shields.io/badge/version-1.0.2-2f6bff)](package.json)
 [![dsh](https://img.shields.io/badge/DSH-%3E%3D0.1.7--rc.2%20%7C%200.2.2%20Native-5b78ff)](package.json)
 [![node](https://img.shields.io/badge/node-%3E%3D22.19.0-3fb950)](package.json)
 [![topic: dsh-plugin](https://img.shields.io/badge/topic-dsh--plugin-4f6ef7)](https://github.com/topics/dsh-plugin)
@@ -65,7 +65,8 @@ dsh plugin --profile web add <git-url-or-local-path>
 
 | DSH 版本 | 推荐版本 | 特性支持 |
 | --- | --- | --- |
-| **0.2.2+**（含 `0.2.2-rc.5`） | **`dsh-todo-board@1.0.0`** | 完整能力 + 原生右侧栏 DockKit 停靠 + 点击会话跳转 + `Alt+Shift+T` 快捷键 |
+| **0.3.0-rc.4 / rc.5** | **`dsh-todo-board@1.0.2`** | Cordis 4.2.1：看板读写及自动新会话服务查找回归通过（完整 UI 尚未复测） |
+| **0.2.2.x**（含 `0.2.2-rc.5`） | **`dsh-todo-board@1.0.2`** | 完整能力 + 原生右侧栏 DockKit 停靠 + 点击会话跳转 + `Alt+Shift+T` 快捷键 |
 | `0.1.7-rc.2` ~ `0.2.1` | **`dsh-todo-board@1.0.0`** | 全部核心能力，0.2.2 专属服务通过 `ctx.inject` 可选挂载，自动平滑运行在浮窗模式 |
 | `≤ 0.1.6` | `dsh-todo-board@0.6.1` | 最后一版会话格式 v3 兼容版本 |
 
