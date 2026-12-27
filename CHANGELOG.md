@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 — 2026-12-27
+
+- 适配 DeepSeek Harness 0.4.0-rc.1 的测试夹具（插件代码本身无需改动，已在 0.3.0-rc.2 与 0.4.0-rc.1 上跑通全套测试）：`check-live` 在 `tools` 服务之后挂载原生工具注册表（0.3.0-rc.4 起 `tools.get()` 要求作用域内已选定根注册表），并改为按 `ToolRuntime.execute` 的实际形状选择批量 / 单调用入参，不再依赖「是否带有独立 executor 包」；`check-fence-parity` 按「函数名 + 可选 `$N` 后缀」抽取围栏函数（0.2.2 构建为 `header$1`，0.3+ 为 `header`），门控断言改为兼容 `isTrustedRequest()` → `isTrustedApiRequest()` 与 `authentication.authenticate()` 的新结构。
+
 ## 1.0.2 — 2026-12-26
 
 - 修复 DeepSeek Harness 0.3 上「自动新会话」派发及新会话工作区归属的 Cordis 服务查找；保留 0.2 兼容性，不迁移待办数据。
