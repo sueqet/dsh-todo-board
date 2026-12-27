@@ -44,11 +44,18 @@ const TOOLS = process.env.DSHTB_TOOLS ?? 'file:///' + DSH + 'dsh-tools/lib/index
 const EXECUTOR =
   process.env.DSHTB_EXECUTOR ??
   TOOLS.replace(/dsh-tools\/lib\/index\.js$/, 'dsh-tool-executor-native/lib/index.js')
+// DSH 0.3.0-rc.4+ selects one root registry per scope, and `tools.get()` throws
+// TOOL_REGISTRY_UNAVAILABLE until a native or PTC root sits beside `dsh-tools`
+// (dsh-base mounts `tool-registry-native`). The real composition has it; so must we.
+const REGISTRY =
+  process.env.DSHTB_REGISTRY ??
+  TOOLS.replace(/dsh-tools\/lib\/index\.js$/, 'dsh-tool-registry-native/lib/index.js')
 
 let Context
 let ToolRuntime
 let assertSupportedJsonSchema
 let NativeExecutorPlugin
+let NativeRegistryPlugin
 try {
   ;({ Context } = await import(CORDIS))
   ;({ ToolRuntime, assertSupportedJsonSchema } = await import(TOOLS))
@@ -57,11 +64,22 @@ try {
   } catch (_olderDshHasBuiltInExecutor) {
     NativeExecutorPlugin = undefined
   }
+  try {
+    NativeRegistryPlugin = await import(REGISTRY)
+  } catch (_olderDshSelectsItsRootInternally) {
+    NativeRegistryPlugin = undefined
+  }
 } catch (err) {
   console.error('SKIP: the real cordis / dsh-tools runtime is not reachable at ' + CORDIS)
   console.error('      set DSHTB_CORDIS / DSHTB_TOOLS to their lib/index.js to run this check.')
   process.exit(0)
 }
+
+// `tools.execute()` takes a batch ({ calls }) on every runtime that delegates to
+// executeToolBatch; only the oldest ones take one bare call. Probe the method
+// itself rather than the package list: 0.3.0-rc.2 has the batch shape while
+// shipping neither the executor nor the registry package.
+const batchShapedExecute = /executeToolBatch|\bcalls\b/.test(String(ToolRuntime.prototype.execute))
 
 const home = mkdtempSync(join(tmpdir(), 'dshtb-live-'))
 process.env.DSH_HOME = home
@@ -171,6 +189,10 @@ root.plugin({
 })
 if (NativeExecutorPlugin && typeof NativeExecutorPlugin.apply === 'function') {
   root.plugin(NativeExecutorPlugin)
+}
+if (NativeRegistryPlugin && typeof NativeRegistryPlugin.apply === 'function') {
+  // `inject: ['tools']` on the module makes cordis wait for the runtime above.
+  root.plugin(NativeRegistryPlugin)
 }
 await sleep(140)
 
@@ -341,7 +363,7 @@ const caller = {
 async function callTool(args) {
   const callId = 'call-' + Math.random().toString(36).slice(2)
   const signal = cancel()
-  if (NativeExecutorPlugin !== undefined) {
+  if (batchShapedExecute) {
     const batch = await root.get('tools').execute({
       calls: [{ type: 'tool-use', id: callId, name: 'todo_board', arguments: JSON.stringify(args) }],
       signal,

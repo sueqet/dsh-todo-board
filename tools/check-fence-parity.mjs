@@ -20,28 +20,31 @@ try {
   process.exit(0)
 }
 
-function extractOptional(source, name) {
-  const start = source.indexOf('function ' + name + '(')
-  if (start < 0) return ''
-  const end = source.indexOf('\n}', start)
-  assert.ok(end > start, 'found the end of ' + name)
-  return source.slice(start, end + 2) + '\n'
-}
-
-function extract(source, name) {
-  const code = extractOptional(source, name)
-  assert.ok(code !== '', 'found ' + name + ' in the harness source')
-  return code
+/**
+ * Every `function <name>(` / `function <name>$N(` body in the compiled harness.
+ * The bundler suffixes a colliding name per build (`header$1` in 0.2.2, plain
+ * `header` in 0.3+), so the name is matched with an optional suffix and all
+ * matches are kept: whichever one `isTrustedApiRequest` references is present.
+ */
+function extract(source, name, optional = false) {
+  const parts = []
+  for (const match of source.matchAll(new RegExp('function ' + name + '(?:\\$\\d+)?\\(', 'g'))) {
+    const end = source.indexOf('\n}', match.index)
+    assert.ok(end > match.index, 'found the end of ' + name)
+    parts.push(source.slice(match.index, end + 2) + '\n')
+  }
+  assert.ok(optional || parts.length > 0, 'found ' + name + ' in the harness source')
+  return parts.join('')
 }
 
 const harnessIsTrusted = new Function(
-  extract(harnessSource, 'header$1') +
+  extract(harnessSource, 'header') +
     extract(harnessSource, 'isLoopbackHostname') +
     extract(harnessSource, 'parseAuthority') +
     extract(harnessSource, 'canonicalAuthority') +
     extract(harnessSource, 'isTrustedAuthority') +
-    extractOptional(harnessSource, 'isBindAddressAuthority') +
-    extractOptional(harnessSource, 'isSameAuthorityOrigin') +
+    extract(harnessSource, 'isBindAddressAuthority', true) +
+    extract(harnessSource, 'isSameAuthorityOrigin', true) +
     extract(harnessSource, 'isTrustedApiRequest') +
     '; return isTrustedApiRequest',
 )()
@@ -113,6 +116,20 @@ const gateSlice =
   admitStart >= 0
     ? harnessSource.slice(admitStart, admitStart + 600)
     : harnessSource.slice(rrStart, rrStart + 600)
-assert.ok(gateSlice.includes('isTrusted('), 'harness gate still checks Host/Origin trust')
-assert.ok(gateSlice.includes('browserAuth'), 'harness gate still checks browser session authentication')
+assert.ok(admitStart >= 0 || rrStart >= 0, 'found the harness request gate (admit / requestRejection)')
+// 0.2.2 inlined `isTrusted(` + `browserAuth` in the gate; 0.3+ routes through
+// `isTrustedRequest()` -> `isTrustedApiRequest()` and `authentication.authenticate()`.
+const trustChecked = /isTrusted\(|isTrustedRequest\(/.test(gateSlice)
+if (/isTrustedRequest\(/.test(gateSlice) && !/isTrusted\(/.test(gateSlice)) {
+  const itr = harnessSource.indexOf('isTrustedRequest(request) {')
+  assert.ok(
+    itr >= 0 && harnessSource.slice(itr, itr + 400).includes('isTrustedApiRequest('),
+    'harness isTrustedRequest still consults isTrustedApiRequest',
+  )
+}
+assert.ok(trustChecked, 'harness gate still checks Host/Origin trust')
+assert.ok(
+  /browserAuth|authentication\.authenticate\(/.test(gateSlice),
+  'harness gate still checks browser session authentication',
+)
 console.log('parity  OK — harness connection.requestRejection still enforces both trust & browserAuth')
